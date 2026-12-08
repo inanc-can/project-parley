@@ -1,6 +1,6 @@
 # Where these skills come from
 
-`add-paper` is ours. The rest were copied on 2026-11-01 and are not tracked upstream.
+`add-paper` and `run-study` are ours. The rest were copied on 2026-11-01 and are not tracked upstream.
 
 **lingzhi227/agent-research-skills** @ `9e6c085`. The repo has no license file.
 literature-review, novelty-assessment, idea-generation, research-planning, data-analysis,
