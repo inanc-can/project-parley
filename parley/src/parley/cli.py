@@ -3,6 +3,7 @@
 import json
 import sys
 from pathlib import Path
+from typing import Annotated
 
 import typer
 from dotenv import load_dotenv
@@ -72,6 +73,59 @@ def sim(db: Path = Path(".parley/parley.sqlite"), no_cache: bool = False):
     print_summary(cfg, records)
     typer.echo(f"\nmatch {match_id} stored in {db} · parley export {match_id}")
     typer.echo(f"setup saved to {LAST_SIM} · rerun it: parley run {LAST_SIM}")
+
+
+@app.command()
+def study(
+    design: Annotated[Path, typer.Argument(help="a design file (YAML or JSON); see parley.study")],
+    out: Annotated[
+        Path | None, typer.Option(help="output folder (default: runs/ beside the design)")
+    ] = None,
+    dry_run: bool = typer.Option(False, "--dry-run", help="write configs and manifest only"),
+    runs: int | None = typer.Option(None, help="episodes per cell, overriding the design"),
+    deviation: str | None = typer.Option(
+        None, help="why the design changed after cells ran; logged in deviations.md"
+    ),
+    no_cache: bool = False,
+    show_turns: bool = typer.Option(False, "--show-turns", help="print every message live"),
+):
+    """Run a designed experiment: every combination of factor levels as its own match, then
+    one CSV of all episodes. Rerun the same command to resume an interrupted study."""
+    from parley import study as st
+    from parley.sim import LivePrinter, print_summary, run_and_store
+
+    out = out or design.parent / "runs"
+    try:
+        cells, old, manifest = st.plan(design, out, runs)
+        if not dry_run:
+            st.check_deviation(old, manifest, out, deviation)
+    except (ValueError, KeyError, st.DesignChanged) as e:
+        typer.echo(f"error: {e}", err=True)
+        raise typer.Exit(1) from None
+    st.write_manifest(out, manifest)
+    typer.echo(f"{len(cells)} cells written to {out / 'configs'}")
+    if dry_run:
+        for c in cells:
+            episodes = c.config.runs or c.config.spec.runs
+            typer.echo(f"  {c.id}  ({episodes} episodes)")
+        return
+
+    load_dotenv()
+    client = LLMClient(cache=None if no_cache else Cache())
+
+    def run_cell(cfg, store, started):
+        match_id, records = run_and_store(
+            cfg, client, store, LivePrinter(cfg, show_turns), on_created=started
+        )
+        print_summary(cfg, records)
+        return match_id, records
+
+    try:
+        st.run_study(cells, manifest, out, Store(out / "parley.sqlite"), run_cell, typer.echo)
+    except KeyboardInterrupt:
+        typer.echo("\nStopped. Finished cells are saved; rerun the same command to resume.")
+        raise typer.Exit(130) from None
+    typer.echo(f"\nepisodes: {out / 'episodes.csv'} · manifest: {out / 'manifest.json'}")
 
 
 @app.command()

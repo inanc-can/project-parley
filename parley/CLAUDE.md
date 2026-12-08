@@ -13,6 +13,10 @@ layout are in `README.md`; the original design plan is
   it after backend changes. Next serves `/api/*` by proxying to the API.
 - `uv run parley sim` — interactive terminal simulation (needs a TTY; the user runs it).
   `uv run parley run <config.json> --show-turns` is the scriptable equivalent.
+- `uv run parley study <design.yaml> [--dry-run]` — a designed experiment: every combination of
+  factor levels is a match; writes configs, `manifest.json` (every attempt) and `episodes.csv`.
+  Changing the design after a cell ran needs `--deviation "why"`. See `src/parley/study.py`
+  and the `run-study` skill in `../research/.claude/skills/`.
 - `uv run ruff check src tests && uv run ruff format src tests` — line length 100.
 
 ## Working conventions

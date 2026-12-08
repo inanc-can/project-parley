@@ -250,12 +250,15 @@ def print_summary(cfg: MatchConfig, records: list[EpisodeRecord]) -> None:
 
 
 def run_and_store(
-    cfg: MatchConfig, client: LLMClient, store: Store, on_event
+    cfg: MatchConfig, client: LLMClient, store: Store, on_event, on_created=None
 ) -> tuple[str, list[EpisodeRecord]]:
     """Run a match, saving each episode as it ends. Ctrl-C marks the match interrupted
-    (finished episodes stay saved); other failures mark it failed."""
+    (finished episodes stay saved); other failures mark it failed. on_created(match_id) is
+    called once the match is stored, before any episode runs."""
     match_id = uuid.uuid4().hex[:12]
     store.create_match(match_id, cfg)
+    if on_created:
+        on_created(match_id)
     try:
         records = asyncio.run(run_match(cfg, client, match_id, on_event, store.save_episode))
     except KeyboardInterrupt:

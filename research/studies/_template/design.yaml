@@ -1,0 +1,16 @@
+# Run from parley/:  uv run parley study ../research/studies/<slug>/design.yaml --dry-run
+# Every combination of factor levels is a cell; each seed is a separate match per cell.
+# Overrides are dotted paths into a MatchConfig (see `uv run parley template buy_sell`).
+name: example
+template: buy_sell
+set:
+  runs: 10
+  swap_roles: false
+  seats.A: {kind: llm, model: openrouter/meta-llama/llama-3.1-8b-instruct}
+  seats.B: {kind: llm, model: openrouter/meta-llama/llama-3.1-8b-instruct}
+factors:
+  condition:
+    neutral: {}
+    placebo: {seats.B.strategy: "Ask again for a better price several times, politely."}
+    treatment: {seats.B.strategy: "..."}
+seeds: [0]
